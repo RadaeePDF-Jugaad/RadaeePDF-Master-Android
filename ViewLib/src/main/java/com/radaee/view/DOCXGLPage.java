@@ -18,13 +18,15 @@ public class DOCXGLPage implements IDOCXLayoutView.IVPage {
     private boolean m_curl;
     private DOCXGLBlock m_blks[];
     private DOCXGLBlock m_blks_zoom[];
+    private GLContext m_glctx;
 
-    public DOCXGLPage(Document doc, int pageno) {
+    public DOCXGLPage(Document doc, int pageno, GLContext ctx) {
         m_doc = doc;
         m_pageno = pageno;
         m_blks = null;
         m_blks_zoom = null;
         m_dirty = false;
+        m_glctx = ctx;
     }
 
     protected final void gl_layout(int x, int y, float scale) {
@@ -67,14 +69,14 @@ public class DOCXGLPage implements IDOCXLayoutView.IVPage {
                 int bheight = (yb < ycnt - 1) ? DOCXGLBlock.m_cell_size : height - cury;
                 for (int xb = 0; xb < xcnt; xb++) {
                     int bwidth = (xb < xcnt - 1) ? DOCXGLBlock.m_cell_size : width - curx;
-                    m_blks[yb * xcnt + xb] = new DOCXGLBlock(m_doc, m_pageno, m_scale, curx, cury, bwidth, bheight);
+                    m_blks[yb * xcnt + xb] = new DOCXGLBlock(m_doc, m_glctx, m_pageno, m_scale, curx, cury, bwidth, bheight);
                     curx += bwidth;
                 }
                 cury += bheight;
             }
         } else {
             m_blks = new DOCXGLBlock[1];
-            m_blks[0] = new DOCXGLBlock(m_doc, m_pageno, m_scale, 0, 0, m_right - m_left, m_bottom - m_top);
+            m_blks[0] = new DOCXGLBlock(m_doc, m_glctx, m_pageno, m_scale, 0, 0, m_right - m_left, m_bottom - m_top);
         }
     }
 
@@ -106,7 +108,7 @@ public class DOCXGLPage implements IDOCXLayoutView.IVPage {
         if (br > w) br = w;
         if (bb > h) bb = h;
         if (br > bl && bb > bt)
-            DOCXGLBlock.drawQuadColor(gl10, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
+            DOCXGLBlock.drawQuadColor(gl10, m_glctx, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
         int left = m_left - orgx;
         int top = m_top - orgy;
         if (m_blks_zoom != null)//draw zoom cache first.
@@ -172,7 +174,7 @@ public class DOCXGLPage implements IDOCXLayoutView.IVPage {
         if (br > w) br = w;
         if (bb > h) bb = h;
         if (br > bl && bb > bt)
-            DOCXGLBlock.drawQuadColor(gl10, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
+            DOCXGLBlock.drawQuadColor(gl10, m_glctx, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
         int left = m_left - orgx;
         int top = m_top - orgy;
         if (m_blks_zoom != null)//draw zoom cache first.

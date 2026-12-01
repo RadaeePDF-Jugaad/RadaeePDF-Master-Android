@@ -75,6 +75,7 @@ abstract public class PDFGLLayout {
     protected int m_vw;
     protected int m_vh;
     protected int m_def_text;
+    private GLContext m_glctx;
 
     protected PDFGLLayout(Context context) {
         m_ctx = context;
@@ -87,6 +88,7 @@ abstract public class PDFGLLayout {
         m_vw = 0;
         m_vh = 0;
         m_def_text = 0;
+        m_glctx = new GLContext();
 
         if (PDFGLBlock.m_cell_size <= 0) {
             WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
@@ -110,7 +112,7 @@ abstract public class PDFGLLayout {
         m_page_cnt = m_doc.GetPageCount();
         m_pages = new PDFGLPage[m_page_cnt];
         for (int pcur = 0; pcur < m_page_cnt; pcur++) {
-            m_pages[pcur] = new PDFGLPage(m_doc, pcur);
+            m_pages[pcur] = new PDFGLPage(m_doc, pcur, m_glctx);
         }
     }
 
@@ -220,7 +222,7 @@ abstract public class PDFGLLayout {
     }
 
     public void gl_fill_color(GL10 gl10, int left, int top, int right, int bottom, float r, float g, float b) {
-        PDFGLBlock.drawQuadColor(gl10, m_def_text, left << 16, top << 16, right << 16, top << 16, left << 16, bottom << 16, right << 16, bottom << 16, r, g, b);
+        PDFGLBlock.drawQuadColor(gl10, m_glctx, m_def_text, left << 16, top << 16, right << 16, top << 16, left << 16, bottom << 16, right << 16, bottom << 16, r, g, b);
     }
 
     public void gl_draw(GL10 gl10) {
@@ -528,7 +530,7 @@ abstract public class PDFGLLayout {
         //gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
         //gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
         gl10.glBindTexture(GL10.GL_TEXTURE_2D, m_def_text);
-        PDFGLBlock.drawQuadColor(gl10, 0, 0, 0, m_vw << 16, 0, 0, m_vh << 16, m_vw << 16, m_vh << 16,
+        PDFGLBlock.drawQuadColor(gl10, m_glctx, 0, 0, 0, m_vw << 16, 0, 0, m_vh << 16, m_vw << 16, m_vh << 16,
                 ((color >> 16) & 0xff) / 255.0f, ((color >> 8) & 0xff) / 255.0f, (color & 0xff) / 255.0f);
         gl10.glBindTexture(GL10.GL_TEXTURE_2D, 0);
     }

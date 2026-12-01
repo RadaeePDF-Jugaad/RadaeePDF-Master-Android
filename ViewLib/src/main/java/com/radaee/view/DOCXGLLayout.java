@@ -73,7 +73,7 @@ abstract public class DOCXGLLayout {
     protected int m_vw;
     protected int m_vh;
     protected int m_def_text;
-
+    private GLContext m_glctx;
     protected DOCXGLLayout(Context context) {
         m_ctx = context;
         m_scroller = new Scroller(context);
@@ -83,6 +83,7 @@ abstract public class DOCXGLLayout {
         m_vw = 0;
         m_vh = 0;
         m_def_text = 0;
+        m_glctx = new GLContext();
 
         if (DOCXGLBlock.m_cell_size <= 0) {
             WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
@@ -106,7 +107,7 @@ abstract public class DOCXGLLayout {
         m_page_cnt = m_doc.GetPageCount();
         m_pages = new DOCXGLPage[m_page_cnt];
         for (int pcur = 0; pcur < m_page_cnt; pcur++) {
-            m_pages[pcur] = new DOCXGLPage(m_doc, pcur);
+            m_pages[pcur] = new DOCXGLPage(m_doc, pcur, m_glctx);
         }
     }
 
@@ -215,7 +216,7 @@ abstract public class DOCXGLLayout {
     }
 
     public void gl_fill_color(GL10 gl10, int left, int top, int right, int bottom, float r, float g, float b) {
-        PDFGLBlock.drawQuadColor(gl10, m_def_text, left << 16, top << 16, right << 16, top << 16, left << 16, bottom << 16, right << 16, bottom << 16, r, g, b);
+        PDFGLBlock.drawQuadColor(gl10, m_glctx, m_def_text, left << 16, top << 16, right << 16, top << 16, left << 16, bottom << 16, right << 16, bottom << 16, r, g, b);
     }
 
     public void gl_draw(GL10 gl10) {

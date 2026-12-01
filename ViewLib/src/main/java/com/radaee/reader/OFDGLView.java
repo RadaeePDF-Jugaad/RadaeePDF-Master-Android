@@ -215,6 +215,12 @@ public class OFDGLView extends GLSurfaceView implements OFDGLCanvas.CanvasListen
                 gl10.glEnableClientState(GL10.GL_TEXTURE_COORD_ARRAY);
                 gl10.glEnable(GL10.GL_BLEND);
                 gl10.glBlendFunc(GL10.GL_SRC_ALPHA, GL10.GL_ONE_MINUS_SRC_ALPHA);
+                darkmode = Global.g_dark_mode;
+                if (darkmode)
+                    gl10.glClearColor(1.0f - ((m_back_color >> 16) & 0xff) / 255.0f, 1.0f - ((m_back_color >> 8) & 0xff) / 255.0f, 1.0f - (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
+                else
+                    gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
+                gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
                 m_gl10 = gl10;
                 if (m_layout == null) return;
 
@@ -236,6 +242,7 @@ public class OFDGLView extends GLSurfaceView implements OFDGLCanvas.CanvasListen
                         gl10.glClearColor(1.0f - ((m_back_color >> 16) & 0xff) / 255.0f, 1.0f - ((m_back_color >> 8) & 0xff) / 255.0f, 1.0f - (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
                     else
                         gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
+                    gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
                 }
                 if (m_goto_pos != null) {
                     m_layout.vSetPos(0, 0, m_goto_pos);
@@ -245,8 +252,6 @@ public class OFDGLView extends GLSurfaceView implements OFDGLCanvas.CanvasListen
                     m_layout.vGotoPage(m_goto_page);
                     m_goto_page = -1;
                 }
-                gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
-                gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
                 m_layout.gl_draw(gl10);
                 /*if (Global.g_dark_mode) {
                     gl10.glEnable(GL10.GL_COLOR_LOGIC_OP);
@@ -823,8 +828,17 @@ public class OFDGLView extends GLSurfaceView implements OFDGLCanvas.CanvasListen
 
     public void OFDSetBGColor(int color) {
         m_back_color = color;
-        if (m_gl10 != null)
-            requestRender();
+        queueEvent(new Runnable() {
+            @Override
+            public void run() {
+                //glClearColor is function to set background color.
+                if (m_gl10 != null) {
+                    requestRender();
+                    m_gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
+                    m_gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
+                }
+            }
+        });
     }
 
     public int OFDGetCurrPage() {

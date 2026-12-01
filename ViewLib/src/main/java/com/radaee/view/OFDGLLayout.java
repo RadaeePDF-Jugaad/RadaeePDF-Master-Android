@@ -39,6 +39,7 @@ abstract public class OFDGLLayout {
     protected Document m_doc;
     protected OFDFinder m_finder;
     protected GLListener m_listener;
+    private GLContext m_glctx;
     private Handler m_hand_gl = new Handler(Looper.getMainLooper()) {
         @Override
         public void handleMessage(Message msg) {
@@ -83,6 +84,7 @@ abstract public class OFDGLLayout {
         m_vw = 0;
         m_vh = 0;
         m_def_text = 0;
+        m_glctx = new GLContext();
 
         if (OFDGLBlock.m_cell_size <= 0) {
             WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
@@ -215,7 +217,7 @@ abstract public class OFDGLLayout {
     }
 
     public void gl_fill_color(GL10 gl10, int left, int top, int right, int bottom, float r, float g, float b) {
-        PDFGLBlock.drawQuadColor(gl10, m_def_text, left << 16, top << 16, right << 16, top << 16, left << 16, bottom << 16, right << 16, bottom << 16, r, g, b);
+        PDFGLBlock.drawQuadColor(gl10, m_glctx, m_def_text, left << 16, top << 16, right << 16, top << 16, left << 16, bottom << 16, right << 16, bottom << 16, r, g, b);
     }
 
     public void gl_draw(GL10 gl10) {

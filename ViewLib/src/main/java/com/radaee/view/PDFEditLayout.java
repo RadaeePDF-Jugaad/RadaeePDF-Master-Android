@@ -38,6 +38,7 @@ abstract public class PDFEditLayout {
     protected Document m_doc;
     protected PDFEditFinder m_finder;
     protected EditListener m_listener;
+    private GLContext m_glctx;
     private final Handler m_hand_gl = new Handler(Looper.getMainLooper()) {
         @Override
         public void handleMessage(Message msg) {
@@ -84,6 +85,7 @@ abstract public class PDFEditLayout {
         m_vw = 0;
         m_vh = 0;
         m_def_text = 0;
+        m_glctx = new GLContext();
 
         if (PDFEditBlock.m_cell_size <= 0) {
             WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
@@ -219,7 +221,7 @@ abstract public class PDFEditLayout {
     }
 
     public void gl_fill_color(GL10 gl10, int left, int top, int right, int bottom, float r, float g, float b) {
-        PDFEditBlock.drawQuadColor(gl10, m_def_text, left << 16, top << 16, right << 16, top << 16, left << 16, bottom << 16, right << 16, bottom << 16, r, g, b);
+        PDFEditBlock.drawQuadColor(gl10, m_glctx, m_def_text, left << 16, top << 16, right << 16, top << 16, left << 16, bottom << 16, right << 16, bottom << 16, r, g, b);
     }
 
     public void gl_draw(GL10 gl10) {
@@ -525,7 +527,7 @@ abstract public class PDFEditLayout {
         //gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
         //gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
         gl10.glBindTexture(GL10.GL_TEXTURE_2D, m_def_text);
-        PDFEditBlock.drawQuadColor(gl10, 0, 0, 0, m_vw << 16, 0, 0, m_vh << 16, m_vw << 16, m_vh << 16,
+        PDFEditBlock.drawQuadColor(gl10, m_glctx, 0, 0, 0, m_vw << 16, 0, 0, m_vh << 16, m_vw << 16, m_vh << 16,
                 ((color >> 16) & 0xff) / 255.0f, ((color >> 8) & 0xff) / 255.0f, (color & 0xff) / 255.0f);
         gl10.glBindTexture(GL10.GL_TEXTURE_2D, 0);
     }

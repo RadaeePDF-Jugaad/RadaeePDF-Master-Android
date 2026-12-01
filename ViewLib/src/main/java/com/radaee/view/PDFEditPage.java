@@ -22,6 +22,7 @@ public class PDFEditPage implements IPDFLayoutView.IVPage {
     private boolean m_curl;
     private PDFEditBlock[] m_blks;
     private PDFEditBlock[] m_blks_zoom;
+    private GLContext m_glctx;
 
     public PDFEditPage(Document doc, int pageno) {
         m_doc = doc;
@@ -29,6 +30,7 @@ public class PDFEditPage implements IPDFLayoutView.IVPage {
         m_blks = null;
         m_blks_zoom = null;
         m_dirty = false;
+        m_glctx = new GLContext();
     }
 
     protected final void gl_layout(int x, int y, float scale) {
@@ -71,14 +73,14 @@ public class PDFEditPage implements IPDFLayoutView.IVPage {
                 int bheight = (yb < ycnt - 1) ? PDFEditBlock.m_cell_size : height - cury;
                 for (int xb = 0; xb < xcnt; xb++) {
                     int bwidth = (xb < xcnt - 1) ? PDFEditBlock.m_cell_size : width - curx;
-                    m_blks[yb * xcnt + xb] = new PDFEditBlock(m_doc, m_pageno, m_scale, curx, cury, bwidth, bheight, height);
+                    m_blks[yb * xcnt + xb] = new PDFEditBlock(m_doc, m_glctx, m_pageno, m_scale, curx, cury, bwidth, bheight, height);
                     curx += bwidth;
                 }
                 cury += bheight;
             }
         } else {
             m_blks = new PDFEditBlock[1];
-            m_blks[0] = new PDFEditBlock(m_doc, m_pageno, m_scale, 0, 0, m_right - m_left, m_bottom - m_top, height);
+            m_blks[0] = new PDFEditBlock(m_doc, m_glctx, m_pageno, m_scale, 0, 0, m_right - m_left, m_bottom - m_top, height);
         }
     }
 
@@ -110,7 +112,7 @@ public class PDFEditPage implements IPDFLayoutView.IVPage {
         if (br > w) br = w;
         if (bb > h) bb = h;
         if (br > bl && bb > bt)
-            PDFEditBlock.drawQuadColor(gl10, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
+            PDFEditBlock.drawQuadColor(gl10, m_glctx, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
         int left = m_left - orgx;
         int top = m_top - orgy;
         if (m_blks_zoom != null)//draw zoom cache first.
@@ -175,7 +177,7 @@ public class PDFEditPage implements IPDFLayoutView.IVPage {
         if (br > w) br = w;
         if (bb > h) bb = h;
         if (br > bl && bb > bt)
-            PDFEditBlock.drawQuadColor(gl10, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
+            PDFEditBlock.drawQuadColor(gl10, m_glctx, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
         int left = m_left - orgx;
         int top = m_top - orgy;
         if (m_blks_zoom != null)//draw zoom cache first.

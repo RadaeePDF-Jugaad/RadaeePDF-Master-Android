@@ -13,6 +13,7 @@ public class PDFGLReflowCanvas
     private int m_cell_h;
     private PDFGLReflowBlock[] m_blks;
     private Page m_page;
+    private GLContext m_glctx;
     public PDFGLReflowCanvas(Document doc, int pageno, float scale, int w, int cell_h, int gap)
     {
         m_page = doc.GetPage(pageno);
@@ -23,15 +24,16 @@ public class PDFGLReflowCanvas
         m_cell_h = cell_h;
         int blk_cnt = (m_h + m_cell_h - 1) / m_cell_h;
         if(blk_cnt > 1 && (m_h % m_cell_h) > (m_cell_h >> 1))  blk_cnt--;
+        m_glctx = new GLContext();
         m_blks = new PDFGLReflowBlock[blk_cnt];
         int blk_cur = 0;
         int y = 0;
         for(blk_cur = 0; blk_cur < blk_cnt - 1; blk_cur++)
         {
-            m_blks[blk_cur] = new PDFGLReflowBlock(m_page, pageno, y, m_w, m_cell_h, m_gap);
+            m_blks[blk_cur] = new PDFGLReflowBlock(m_page, m_glctx, pageno, y, m_w, m_cell_h, m_gap);
             y += m_cell_h;
         }
-        m_blks[blk_cur] = new PDFGLReflowBlock(m_page, pageno, y, m_w, m_h - y, m_gap);//last block
+        m_blks[blk_cur] = new PDFGLReflowBlock(m_page, m_glctx, pageno, y, m_w, m_h - y, m_gap);//last block
     }
     public void gl_draw(GL10 gl10, PDFGLThread thread, int def_text, int vy, int vh)
     {

@@ -19,7 +19,7 @@ public class PDFGLReflowBlock {
     private int m_status;
     private int m_pageno;
 
-    public PDFGLReflowBlock(Page page, int pageno, int y, int w, int h, int gap) {
+    public PDFGLReflowBlock(Page page, GLContext ctx, int pageno, int y, int w, int h, int gap) {
         m_page = page;
         m_y = y;
         m_w = w;
@@ -27,6 +27,7 @@ public class PDFGLReflowBlock {
         m_gap = gap;
         m_pageno = pageno;
         m_status = 0;
+        m_glctx = ctx;
     }
     public int GetPageNo()
     {
@@ -97,10 +98,10 @@ public class PDFGLReflowBlock {
         return buffer;
     }
 
-    static private IntBuffer m_text = create_buf(new int[]{0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16});
     private IntBuffer m_vect = create_buf(new int[]{0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16});
     ;
     private int m_texture = 0;
+    GLContext m_glctx;
 
     public void gl_draw(GL10 gl10, int def_text, int vy, int vh) {
         int texture = m_texture;
@@ -124,7 +125,7 @@ public class PDFGLReflowBlock {
         m_vect.put(right << 16);
         m_vect.put(bottom << 16);
         m_vect.position(0);
-        gl10.glTexCoordPointer(2, GL10.GL_FIXED, 0, m_text);
+        m_glctx.set_pointer(gl10);
         gl10.glVertexPointer(2, GL10.GL_FIXED, 0, m_vect);
 
         gl10.glBindTexture(GL10.GL_TEXTURE_2D, texture);//bind texture

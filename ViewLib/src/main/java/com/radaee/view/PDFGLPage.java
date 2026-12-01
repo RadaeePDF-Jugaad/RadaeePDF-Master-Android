@@ -22,13 +22,15 @@ public class PDFGLPage implements IPDFLayoutView.IVPage {
     private boolean m_curl;
     private PDFGLBlock[] m_blks;
     private PDFGLBlock[] m_blks_zoom;
+    GLContext m_glctx;
 
-    public PDFGLPage(Document doc, int pageno) {
+    public PDFGLPage(Document doc, int pageno, GLContext ctx) {
         m_doc = doc;
         m_pageno = pageno;
         m_blks = null;
         m_blks_zoom = null;
         m_dirty = false;
+        m_glctx = ctx;
     }
 
     protected final void gl_layout(int x, int y, float scale) {
@@ -71,14 +73,14 @@ public class PDFGLPage implements IPDFLayoutView.IVPage {
                 int bheight = (yb < ycnt - 1) ? PDFGLBlock.m_cell_size : height - cury;
                 for (int xb = 0; xb < xcnt; xb++) {
                     int bwidth = (xb < xcnt - 1) ? PDFGLBlock.m_cell_size : width - curx;
-                    m_blks[yb * xcnt + xb] = new PDFGLBlock(m_doc, m_pageno, m_scale, curx, cury, bwidth, bheight, height);
+                    m_blks[yb * xcnt + xb] = new PDFGLBlock(m_doc, m_glctx, m_pageno, m_scale, curx, cury, bwidth, bheight, height);
                     curx += bwidth;
                 }
                 cury += bheight;
             }
         } else {
             m_blks = new PDFGLBlock[1];
-            m_blks[0] = new PDFGLBlock(m_doc, m_pageno, m_scale, 0, 0, m_right - m_left, m_bottom - m_top, height);
+            m_blks[0] = new PDFGLBlock(m_doc, m_glctx, m_pageno, m_scale, 0, 0, m_right - m_left, m_bottom - m_top, height);
         }
     }
 
@@ -117,13 +119,13 @@ public class PDFGLPage implements IPDFLayoutView.IVPage {
             {
                 if (m_blks_zoom[idx] == null || !m_blks_zoom[idx].has_render()) {
                     m_blks_zoom[idx] = glb;
-                    m_blks[idx] = new PDFGLBlock(m_doc, m_pageno, m_scale, glb.GetX(), glb.GetY(), glb.GetW(), glb.GetH(), m_ph);
+                    m_blks[idx] = new PDFGLBlock(m_doc, m_glctx, m_pageno, m_scale, glb.GetX(), glb.GetY(), glb.GetW(), glb.GetH(), m_ph);
                 }
             }
             else
             {
                 if (m_blks_zoom[idx] == null)
-                    m_blks_zoom[idx] = new PDFGLBlock(m_doc, m_pageno, m_scale, glb.GetX(), glb.GetY(), glb.GetW(), glb.GetH(), m_ph);
+                    m_blks_zoom[idx] = new PDFGLBlock(m_doc, m_glctx, m_pageno, m_scale, glb.GetX(), glb.GetY(), glb.GetW(), glb.GetH(), m_ph);
             }
         }
     }
@@ -152,7 +154,7 @@ public class PDFGLPage implements IPDFLayoutView.IVPage {
         if (br > w) br = w;
         if (bb > h) bb = h;
         if (br > bl && bb > bt)
-            PDFGLBlock.drawQuadColor(gl10, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
+            PDFGLBlock.drawQuadColor(gl10, m_glctx, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
         int left = m_left - orgx;
         int top = m_top - orgy;
         if (m_blks_zoom != null)//draw zoom cache first.
@@ -216,7 +218,7 @@ public class PDFGLPage implements IPDFLayoutView.IVPage {
         if (br > w) br = w;
         if (bb > h) bb = h;
         if (br > bl && bb > bt)
-            PDFGLBlock.drawQuadColor(gl10, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
+            PDFGLBlock.drawQuadColor(gl10, m_glctx, def_text, bl << 16, bt << 16, br << 16, bt << 16, bl << 16, bb << 16, br << 16, bb << 16, 1, 1, 1);
         int left = m_left - orgx;
         int top = m_top - orgy;
         if (m_blks_zoom != null)//draw zoom cache first.

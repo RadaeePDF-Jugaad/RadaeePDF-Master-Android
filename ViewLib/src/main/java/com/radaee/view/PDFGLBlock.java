@@ -42,16 +42,8 @@ public class PDFGLBlock {
         return ibuf;
     }
 
-    static protected ByteBuffer create_buf(byte[] val) {
-        if (val == null) return null;
-        ByteBuffer buffer = ByteBuffer.allocateDirect(val.length);
-        buffer.put(val);
-        buffer.position(0);
-        return buffer;
-    }
-
-    static private final IntBuffer m_text = create_buf(new int[]{0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16});
     private IntBuffer m_vect;
+    GLContext m_glctx;
 
     protected PDFGLBlock(PDFGLBlock src, Document doc) {
         m_doc = doc;
@@ -67,9 +59,10 @@ public class PDFGLBlock {
         m_dib = null;
         m_texture = 0;
         m_status = 0;
+        m_glctx = src.m_glctx;
     }
 
-    protected PDFGLBlock(Document doc, int pageno, float scale, int x, int y, int w, int h, int ph) {
+    protected PDFGLBlock(Document doc, GLContext ctx, int pageno, float scale, int x, int y, int w, int h, int ph) {
         m_doc = doc;
         m_pageno = pageno;
         m_scale = scale;
@@ -83,6 +76,7 @@ public class PDFGLBlock {
         m_dib = null;
         m_texture = 0;
         m_status = 0;
+        m_glctx = ctx;
     }
 
     protected final boolean has_render()
@@ -192,7 +186,7 @@ public class PDFGLBlock {
             m_vect.put(bottom << 16);
             m_vect.position(0);
         }
-        gl10.glTexCoordPointer(2, GL10.GL_FIXED, 0, m_text);
+        m_glctx.set_pointer(gl10);
         gl10.glVertexPointer(2, GL10.GL_FIXED, 0, m_vect);
 
         gl10.glBindTexture(GL10.GL_TEXTURE_2D, texture);//bind texture
@@ -203,7 +197,7 @@ public class PDFGLBlock {
         gl10.glBindTexture(GL10.GL_TEXTURE_2D, 0);
     }
 
-    public static void drawQuadColor(GL10 gl10, int text_white, int vx00, int vy00, int vx10, int vy10, int vx01, int vy01, int vx11, int vy11, float r, float g, float b) {
+    public static void drawQuadColor(GL10 gl10, GLContext ctx, int text_white, int vx00, int vy00, int vx10, int vy10, int vx01, int vy01, int vx11, int vy11, float r, float g, float b) {
         int[] vect = new int[8];
         vect[0] = vx00;
         vect[1] = vy00;
@@ -213,7 +207,7 @@ public class PDFGLBlock {
         vect[5] = vy01;
         vect[6] = vx11;
         vect[7] = vy11;
-        gl10.glTexCoordPointer(2, GL10.GL_FIXED, 0, m_text);
+        ctx.set_pointer(gl10);
         gl10.glVertexPointer(2, GL10.GL_FIXED, 0, create_buf(vect));
 
         gl10.glColor4f(r, g, b, 1);
@@ -225,7 +219,7 @@ public class PDFGLBlock {
         gl10.glBindTexture(GL10.GL_TEXTURE_2D, 0);
     }
 
-    public static void drawQuadFixed(GL10 gl10, int vx00, int vy00, int vx10, int vy10, int vx01, int vy01, int vx11, int vy11, int tx00, int ty00, int tx10, int ty10, int tx01, int ty01, int tx11, int ty11) {
+    public static void drawQuadFixed(GL10 gl10, GLContext ctx, int vx00, int vy00, int vx10, int vy10, int vx01, int vy01, int vx11, int vy11, int tx00, int ty00, int tx10, int ty10, int tx01, int ty01, int tx11, int ty11) {
         int[] text = new int[8];
         int[] vect = new int[8];
         vect[0] = vx00;
@@ -247,7 +241,7 @@ public class PDFGLBlock {
         text[7] = ty11;
 
         gl10.glVertexPointer(2, GL10.GL_FIXED, 0, create_buf(vect));
-        gl10.glTexCoordPointer(2, GL10.GL_FIXED, 0, create_buf(text));
+        ctx.set_pointer(gl10, create_buf(text));
         gl10.glDrawArrays(GL10.GL_TRIANGLE_STRIP, 0, 4);//draw out
     }
 
@@ -273,7 +267,7 @@ public class PDFGLBlock {
         text[7] = vect[7] / m_h;
 
         gl10.glVertexPointer(2, GL10.GL_FIXED, 0, create_buf(vect));
-        gl10.glTexCoordPointer(2, GL10.GL_FIXED, 0, create_buf(text));
+        m_glctx.set_pointer(gl10, create_buf(text));
         gl10.glDrawArrays(GL10.GL_TRIANGLE_STRIP, 0, 4);//draw out
     }
 
@@ -295,7 +289,7 @@ public class PDFGLBlock {
         text[5] = vect[5] / m_h;
 
         gl10.glVertexPointer(2, GL10.GL_FIXED, 0, create_buf(vect));
-        gl10.glTexCoordPointer(2, GL10.GL_FIXED, 0, create_buf(text));
+        m_glctx.set_pointer(gl10, create_buf(text));
         gl10.glDrawArrays(GL10.GL_TRIANGLE_STRIP, 0, 3);//draw out
     }
 
@@ -364,14 +358,14 @@ public class PDFGLBlock {
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
             int remain = (m_w - x) * 3 / 8;
             int right = x + (remain * 2 / 3);
-            drawQuadFixed(gl10, right << 16, 0, right << 16, m_h << 16,
+            drawQuadFixed(gl10, m_glctx, right << 16, 0, right << 16, m_h << 16,
                     (x + remain * 4 / 3) << 16, 0, (x + remain * 4 / 3) << 16, m_h << 16,
                     0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
-            drawQuadColor(gl10, text_white, x << 16, 0, right << 16, 0,
+            drawQuadColor(gl10, m_glctx, text_white, x << 16, 0, right << 16, 0,
                     x << 16, m_h << 16, right << 16, m_h << 16, er, eg, eb);
             int shadow = remain / 3;
             for (int pos = 0; pos < 32; pos++) {
-                drawQuadColor(gl10, text_white, (right + shadow * pos / 32) << 16, 0, (right + shadow * (pos + 1) / 32) << 16, 0,
+                drawQuadColor(gl10, m_glctx, text_white, (right + shadow * pos / 32) << 16, 0, (right + shadow * (pos + 1) / 32) << 16, 0,
                         (right + shadow * pos / 32) << 16, m_h << 16, (right + shadow * (pos + 1) / 32) << 16, m_h << 16,
                         (sr * pos + er * (32 - pos)) / 32, (sg * pos + eg * (32 - pos)) / 32, (sb * pos + eb * (32 - pos)) / 32);
             }
@@ -379,7 +373,7 @@ public class PDFGLBlock {
 
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
             int left = m_w - (m_w - x) * (m_shadow_factor + m_shadow_base) / m_shadow_base;
-            drawQuadFixed(gl10, x << 16, 0, x << 16, m_h << 16,
+            drawQuadFixed(gl10, m_glctx, x << 16, 0, x << 16, m_h << 16,
                     left << 16, 0, left << 16, m_h << 16,
                     0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, 0);//bind texture
@@ -389,21 +383,21 @@ public class PDFGLBlock {
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
             int remain = y * 3 / 8;
             int bot = y - remain;
-            drawQuadFixed(gl10, 0, (bot + (y >> 3)) << 16, m_w << 16, (bot + (y >> 3)) << 16,
+            drawQuadFixed(gl10, m_glctx, 0, (bot + (y >> 3)) << 16, m_w << 16, (bot + (y >> 3)) << 16,
                     0, (bot - (y >> 3)) << 16, m_w << 16, (bot - (y >> 3)) << 16,
                     0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
-            drawQuadColor(gl10, text_white, 0, y << 16, m_w << 16, y << 16,
+            drawQuadColor(gl10, m_glctx, text_white, 0, y << 16, m_w << 16, y << 16,
                     0, bot << 16, m_w << 16, bot << 16, er, eg, eb);
             int shadow = remain / 3;
             for (int pos = 0; pos < 32; pos++) {
-                drawQuadColor(gl10, text_white, 0, (bot + shadow * pos / 32) << 16, m_w << 16, (bot + shadow * pos / 32) << 16,
+                drawQuadColor(gl10, m_glctx, text_white, 0, (bot + shadow * pos / 32) << 16, m_w << 16, (bot + shadow * pos / 32) << 16,
                         0, (bot + shadow * (pos + 1) / 32) << 16, m_w << 16, (bot + shadow * (pos + 1) / 32) << 16,
                         (sr * (32 - pos) + er * pos) / 32, (sg * (32 - pos) + eg * pos) / 32, (sb * (32 - pos) + eb * pos) / 32);
             }
             gl10.glColor4f(1, 1, 1, 1);
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
             int sbot = y * (m_shadow_factor + m_shadow_base) / m_shadow_base;
-            drawQuadFixed(gl10, 0 << 16, y << 16, m_w << 16, y << 16,
+            drawQuadFixed(gl10, m_glctx, 0 << 16, y << 16, m_w << 16, y << 16,
                     0 << 16, sbot << 16, m_w << 16, sbot << 16,
                     0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, 0);//bind texture
@@ -427,7 +421,7 @@ public class PDFGLBlock {
             {
                 drawQuad(gl10, 0, 0, p22x, p22y, 0, m_h, (int) (m_w - ((m_h - p11y) / a)), m_h);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
-                drawQuadFixed(gl10, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
+                drawQuadFixed(gl10, m_glctx, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
                         ctrl2x << 16, ctrl2y << 16, ctrl1x << 16, ctrl1y << 16,
                         0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, texture);//bind texture
@@ -460,13 +454,13 @@ public class PDFGLBlock {
                 for (int pos = 0; pos < 64; pos += 2)//画四边形条目
                 {
                     if (b110[pos + 1] > m_h) {
-                        drawQuadFixed(gl10,
+                        drawQuadFixed(gl10, m_glctx,
                                 b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                                 b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                                 (int) (cur11 * 65536) / m_w, 1 << 16, (int) ((cur11 + step) * 65536) / m_w, 1 << 16,
                                 (int) (cur22 * 65536) / m_w, 0, (int) ((cur22 + step) * 65536) / m_w, 0);
                     } else {
-                        drawQuadFixed(gl10,
+                        drawQuadFixed(gl10, m_glctx,
                                 b110[pos] << 16, b110[pos + 1] << 16, b110[pos + 2] << 16, b110[pos + 3] << 16,
                                 b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                                 1 << 16,
@@ -483,7 +477,7 @@ public class PDFGLBlock {
             {
                 drawQuad(gl10, 0, (int) (p22x * a), p11x, p11y, 0, m_h, m_w, m_h);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
-                drawQuadFixed(gl10, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
+                drawQuadFixed(gl10, m_glctx, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
                         ctrl2x << 16, ctrl2y << 16, ctrl1x << 16, ctrl1y << 16,
                         0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, texture);//bind texture
@@ -512,14 +506,14 @@ public class PDFGLBlock {
                 for (int pos = 0; pos < 64; pos += 2)//画四边形条目
                 {
                     if (b22[pos] < b220[pos]) {
-                        drawQuadFixed(gl10, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                        drawQuadFixed(gl10, m_glctx, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                                 b220[pos] << 16, b220[pos + 1] << 16, b220[pos + 2] << 16, b220[pos + 3] << 16,
                                 1 << 16, (int) (cur11 * 65536) / m_h,
                                 1 << 16, (int) ((cur11 - step) * 65536) / m_h,
                                 0, (int) (cur22 * 65536) / m_h,
                                 0, (int) ((cur22 - step) * 65536) / m_h);
                     } else {
-                        drawQuadFixed(gl10, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                        drawQuadFixed(gl10, m_glctx, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                                 b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                                 1 << 16, (int) (cur11 * 65536) / m_h,
                                 1 << 16, (int) ((cur11 - step) * 65536) / m_h,
@@ -534,7 +528,7 @@ public class PDFGLBlock {
                 drawTrangle(gl10, 0, 0, 0, m_h, m_w, m_h);
                 drawQuad(gl10, 0, 0, p22x, p22y, m_w, m_h, p11x, p11y);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
-                drawQuadFixed(gl10, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
+                drawQuadFixed(gl10, m_glctx, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
                         ctrl2x << 16, ctrl2y << 16, ctrl1x << 16, ctrl1y << 16,
                         0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, texture);//bind texture
@@ -567,7 +561,7 @@ public class PDFGLBlock {
 
                 for (int pos = 0; pos < 64; pos += 2)//画四边形条目
                 {
-                    drawQuadFixed(gl10,
+                    drawQuadFixed(gl10, m_glctx,
                             b110[pos] << 16, b110[pos + 1] << 16, b110[pos + 2] << 16, b110[pos + 3] << 16,
                             b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                             1 << 16,
@@ -598,7 +592,7 @@ public class PDFGLBlock {
                 float cr = (sr * (64 - pos) + er * pos) / 64;
                 float cg = (sg * (64 - pos) + eg * pos) / 64;
                 float cb = (sb * (64 - pos) + eb * pos) / 64;
-                drawQuadColor(gl10, text_white, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                drawQuadColor(gl10, m_glctx, text_white, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                         b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16, cr, cg, cb);
             }
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_white);//bind texture
@@ -635,18 +629,18 @@ public class PDFGLBlock {
             bb11[0] = corner1x;
             bb11[1] = corner1y;
             flate_bezier2(bb11[0], bb11[1], b5x, b5y, b12x, b12y, 5, bb11, 2);
-            drawQuadFixed(gl10, x << 16, y << 16, p21x << 16, p21y << 16,
+            drawQuadFixed(gl10, m_glctx, x << 16, y << 16, p21x << 16, p21y << 16,
                     shx << 16, shy << 16, b21x << 16, b21y << 16,
                     0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
-            drawQuadFixed(gl10, x << 16, y << 16, p12x << 16, p12y << 16,
+            drawQuadFixed(gl10, m_glctx, x << 16, y << 16, p12x << 16, p12y << 16,
                     shx << 16, shy << 16, b12x << 16, b12y << 16,
                     0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
             for (int pos = 0; pos < 64; pos += 2)//画四边形条目
             {
-                drawQuadFixed(gl10, b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
+                drawQuadFixed(gl10, m_glctx, b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                         bb22[pos] << 16, bb22[pos + 1] << 16, bb22[pos + 2] << 16, bb22[pos + 3] << 16,
                         0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
-                drawQuadFixed(gl10, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                drawQuadFixed(gl10, m_glctx, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                         bb11[pos] << 16, bb11[pos + 1] << 16, bb11[pos + 2] << 16, bb11[pos + 3] << 16,
                         0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
             }
@@ -689,21 +683,21 @@ public class PDFGLBlock {
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
             int remain = (m_w - x) * 3 / 8;
             int right = x + (remain * 2 / 3);
-            drawQuadFixed(gl10, right << 16, 0, right << 16, m_h << 16,
+            drawQuadFixed(gl10, m_glctx, right << 16, 0, right << 16, m_h << 16,
                     (x + remain * 4 / 3) << 16, 0, (x + remain * 4 / 3) << 16, m_h << 16,
                     0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
-            drawQuadColor(gl10, text_white, x << 16, 0, right << 16, 0,
+            drawQuadColor(gl10, m_glctx, text_white, x << 16, 0, right << 16, 0,
                     x << 16, m_h << 16, right << 16, m_h << 16, er, eg, eb);
             int shadow = remain / 3;
             for (int pos = 0; pos < 32; pos++) {
-                drawQuadColor(gl10, text_white, (right + shadow * pos / 32) << 16, 0, (right + shadow * (pos + 1) / 32) << 16, 0,
+                drawQuadColor(gl10, m_glctx, text_white, (right + shadow * pos / 32) << 16, 0, (right + shadow * (pos + 1) / 32) << 16, 0,
                         (right + shadow * pos / 32) << 16, m_h << 16, (right + shadow * (pos + 1) / 32) << 16, m_h << 16,
                         (sr * pos + er * (32 - pos)) / 32, (sg * pos + eg * (32 - pos)) / 32, (sb * pos + eb * (32 - pos)) / 32);
             }
             gl10.glColor4f(1, 1, 1, 1);
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
             int left = m_w - (m_w - x) * (m_shadow_factor + m_shadow_base) / m_shadow_base;
-            drawQuadFixed(gl10, x << 16, 0, x << 16, m_h << 16,
+            drawQuadFixed(gl10, m_glctx, x << 16, 0, x << 16, m_h << 16,
                     left << 16, 0, left << 16, m_h << 16,
                     0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, 0);//bind texture
@@ -715,21 +709,21 @@ public class PDFGLBlock {
             int bot = y + (remain * 2 / 3);
             int bot1 = y + remain;
             int gap = (m_h - y) >> 3;
-            drawQuadFixed(gl10, 0, (bot1 - gap) << 16, m_w << 16, (bot1 - gap) << 16,
+            drawQuadFixed(gl10, m_glctx, 0, (bot1 - gap) << 16, m_w << 16, (bot1 - gap) << 16,
                     0, (bot1 + gap) << 16, m_w << 16, (bot1 + gap) << 16,
                     0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
-            drawQuadColor(gl10, text_white, 0, y << 16, m_w << 16, y << 16,
+            drawQuadColor(gl10, m_glctx, text_white, 0, y << 16, m_w << 16, y << 16,
                     0, bot << 16, m_w << 16, bot << 16, er, eg, eb);
             int shadow = remain / 3;
             for (int pos = 0; pos < 32; pos++) {
-                drawQuadColor(gl10, text_white, 0, (bot + shadow * pos / 32) << 16, m_w << 16, (bot + shadow * pos / 32) << 16,
+                drawQuadColor(gl10, m_glctx, text_white, 0, (bot + shadow * pos / 32) << 16, m_w << 16, (bot + shadow * pos / 32) << 16,
                         0, (bot + shadow * (pos + 1) / 32) << 16, m_w << 16, (bot + shadow * (pos + 1) / 32) << 16,
                         (sr * pos + er * (32 - pos)) / 32, (sg * pos + eg * (32 - pos)) / 32, (sb * pos + eb * (32 - pos)) / 32);
             }
             gl10.glColor4f(1, 1, 1, 1);
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
             int top = m_h - (m_h - y) * (m_shadow_factor + m_shadow_base) / m_shadow_base;
-            drawQuadFixed(gl10, 0 << 16, y << 16, m_w << 16, y << 16,
+            drawQuadFixed(gl10, m_glctx, 0 << 16, y << 16, m_w << 16, y << 16,
                     0 << 16, top << 16, m_w << 16, top << 16,
                     0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, 0);//bind texture
@@ -764,7 +758,7 @@ public class PDFGLBlock {
                 //先画梯形
                 drawQuad(gl10, 0, 0, m_w + (int) (p11y / a), 0, 0, m_h, p22x, m_h);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
-                drawQuadFixed(gl10, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
+                drawQuadFixed(gl10, m_glctx, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
                         ctrl2x << 16, ctrl2y << 16, ctrl1x << 16, ctrl1y << 16,
                         0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, texture);//bind texture
@@ -794,12 +788,12 @@ public class PDFGLBlock {
                 for (int pos = 0; pos < 64; pos += 2)//画四边形条目
                 {
                     if (b110[pos + 1] < 0) {
-                        drawQuadFixed(gl10, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                        drawQuadFixed(gl10, m_glctx, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                                 b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                                 (int) (cur11 * 65536) / m_w, 0, (int) ((cur11 + step) * 65536) / m_w, 0,
                                 (int) (cur22 * 65536) / m_w, 1 << 16, (int) ((cur22 + step) * 65536) / m_w, 1 << 16);
                     } else {
-                        drawQuadFixed(gl10, b110[pos] << 16, b110[pos + 1] << 16, b110[pos + 2] << 16, b110[pos + 3] << 16,
+                        drawQuadFixed(gl10, m_glctx, b110[pos] << 16, b110[pos + 1] << 16, b110[pos + 2] << 16, b110[pos + 3] << 16,
                                 b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                                 (int) (((b110[pos] - b22[pos]) << 16) / ddx * cur11 + ((b11[pos] - b110[pos]) << 16) / ddx * cur22) / m_w,
                                 (int) ((long) (b11[pos + 1] - b110[pos + 1]) << 16) / ddy,
@@ -815,7 +809,7 @@ public class PDFGLBlock {
             {
                 drawQuad(gl10, 0, 0, m_w, 0, p22x, p22y, p11x, p11y);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
-                drawQuadFixed(gl10, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
+                drawQuadFixed(gl10, m_glctx, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
                         ctrl2x << 16, ctrl2y << 16, ctrl1x << 16, ctrl1y << 16,
                         0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, texture);//bind texture
@@ -844,12 +838,12 @@ public class PDFGLBlock {
                 for (int pos = 0; pos < 64; pos += 2)//画四边形条目
                 {
                     if (b22[pos] < b220[pos]) {
-                        drawQuadFixed(gl10, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                        drawQuadFixed(gl10, m_glctx, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                                 b220[pos] << 16, b220[pos + 1] << 16, b220[pos + 2] << 16, b220[pos + 3] << 16,
                                 1 << 16, (int) (cur11 * 65536) / m_h, 1 << 16, (int) ((cur11 + step) * 65536) / m_h,
                                 0, (int) (cur22 * 65536) / m_h, 0, (int) ((cur22 + step) * 65536) / m_h);
                     } else {
-                        drawQuadFixed(gl10, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                        drawQuadFixed(gl10, m_glctx, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                                 b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                                 1 << 16, (int) (cur11 * 65536) / m_h, 1 << 16, (int) ((cur11 + step) * 65536) / m_h,
                                 ((b220[pos] - b22[pos]) << 16) / ddx, (int) (cur22 * 65536) / m_h,
@@ -863,7 +857,7 @@ public class PDFGLBlock {
                 drawTrangle(gl10, 0, 0, m_w, 0, 0, m_h);
                 drawQuad(gl10, m_w, 0, p11x, p11y, 0, m_h, p22x, p22y);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_shadow);//bind texture
-                drawQuadFixed(gl10, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
+                drawQuadFixed(gl10, m_glctx, p22x << 16, p22y << 16, p11x << 16, p11y << 16,
                         ctrl2x << 16, ctrl2y << 16, ctrl1x << 16, ctrl1y << 16,
                         0, 0, 1 << 16, 0, 0, 1 << 16, 1 << 16, 1 << 16);
                 gl10.glBindTexture(GL10.GL_TEXTURE_2D, texture);//bind texture
@@ -892,7 +886,7 @@ public class PDFGLBlock {
 
                 for (int pos = 0; pos < 64; pos += 2)//画四边形条目
                 {
-                    drawQuadFixed(gl10, b110[pos] << 16, b110[pos + 1] << 16, b110[pos + 2] << 16, b110[pos + 3] << 16,
+                    drawQuadFixed(gl10, m_glctx, b110[pos] << 16, b110[pos + 1] << 16, b110[pos + 2] << 16, b110[pos + 3] << 16,
                             b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                             (int) (((b110[pos] - b22[pos]) << 16) / ddx * cur11 + ((b11[pos] - b110[pos]) << 16) / ddx * cur22) / m_w,
                             (int) ((long) (b11[pos + 1] - b110[pos + 1]) << 16) / ddy,
@@ -923,7 +917,7 @@ public class PDFGLBlock {
                 float cr = (sr * (64 - pos) + er * pos) / 64;
                 float cg = (sg * (64 - pos) + eg * pos) / 64;
                 float cb = (sb * (64 - pos) + eb * pos) / 64;
-                drawQuadColor(gl10, text_white, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                drawQuadColor(gl10, m_glctx, text_white, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                         b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16, cr, cg, cb);
             }
             gl10.glBindTexture(GL10.GL_TEXTURE_2D, text_white);//bind texture
@@ -960,18 +954,18 @@ public class PDFGLBlock {
             bb11[0] = corner1x;
             bb11[1] = corner1y;
             flate_bezier2(bb11[0], bb11[1], b5x, b5y, b12x, b12y, 5, bb11, 2);
-            drawQuadFixed(gl10, x << 16, y << 16, p21x << 16, p21y << 16,
+            drawQuadFixed(gl10, m_glctx, x << 16, y << 16, p21x << 16, p21y << 16,
                     shx << 16, shy << 16, b21x << 16, b21y << 16,
                     0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
-            drawQuadFixed(gl10, x << 16, y << 16, p12x << 16, p12y << 16,
+            drawQuadFixed(gl10, m_glctx, x << 16, y << 16, p12x << 16, p12y << 16,
                     shx << 16, shy << 16, b12x << 16, b12y << 16,
                     0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
             for (int pos = 0; pos < 64; pos += 2)//画四边形条目
             {
-                drawQuadFixed(gl10, b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
+                drawQuadFixed(gl10, m_glctx, b22[pos] << 16, b22[pos + 1] << 16, b22[pos + 2] << 16, b22[pos + 3] << 16,
                         bb22[pos] << 16, bb22[pos + 1] << 16, bb22[pos + 2] << 16, bb22[pos + 3] << 16,
                         0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
-                drawQuadFixed(gl10, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
+                drawQuadFixed(gl10, m_glctx, b11[pos] << 16, b11[pos + 1] << 16, b11[pos + 2] << 16, b11[pos + 3] << 16,
                         bb11[pos] << 16, bb11[pos + 1] << 16, bb11[pos + 2] << 16, bb11[pos + 3] << 16,
                         0, 1 << 15, 1 << 16, 1 << 15, 0, 1 << 16, 1 << 16, 1 << 16);
             }

@@ -1401,6 +1401,12 @@ public class PDFEditView extends GLSurfaceView implements PDFEditCanvas.CanvasLi
                 gl10.glDisable(GL10.GL_DEPTH_TEST);
                 gl10.glDisable(GL10.GL_CULL_FACE);
                 gl10.glDepthMask(false);
+                darkmode = Global.g_dark_mode;
+                if (darkmode)
+                    gl10.glClearColor(1.0f - ((m_back_color >> 16) & 0xff) / 255.0f, 1.0f - ((m_back_color >> 8) & 0xff) / 255.0f, 1.0f - (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
+                else
+                    gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
+                gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
                 if (m_layout == null) return;
 
                 if (m_gl10 != gl10) {
@@ -1429,20 +1435,13 @@ public class PDFEditView extends GLSurfaceView implements PDFEditCanvas.CanvasLi
                         gl10.glClearColor(1.0f - ((m_back_color >> 16) & 0xff) / 255.0f, 1.0f - ((m_back_color >> 8) & 0xff) / 255.0f, 1.0f - (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
                     else
                         gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
+                    gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
                 }
                 if (m_goto_pos != null) {
                     m_layout.gl_set_pos(0, 0, m_goto_pos);
                     m_goto_pos = null;
                 }
-                gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
-                gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
                 m_layout.gl_draw(gl10);
-                /*if (Global.g_dark_mode) {
-                    gl10.glEnable(GL10.GL_COLOR_LOGIC_OP);
-                    gl10.glLogicOp(GL10.GL_XOR);
-                    m_layout.gl_fill_color(gl10, 0, 0, m_w, m_h, 1, 1, 1);
-                    gl10.glDisable(GL10.GL_COLOR_LOGIC_OP);
-                }*/
                 final int pgno = m_layout.vGetPage(m_w >> 2, m_h >> 2);
                 if (pgno != m_cur_pageno && m_listener != null) {
                     m_cur_pageno = pgno;
@@ -4407,8 +4406,17 @@ public class PDFEditView extends GLSurfaceView implements PDFEditCanvas.CanvasLi
 
     public void PDFSetBGColor(int color) {
         m_back_color = color;
-        if (m_gl10 != null)
-            requestRender();
+        queueEvent(new Runnable() {
+            @Override
+            public void run() {
+                //glClearColor is function to set background color.
+                if (m_gl10 != null) {
+                    requestRender();
+                    m_gl10.glClearColor(((m_back_color >> 16) & 0xff) / 255.0f, ((m_back_color >> 8) & 0xff) / 255.0f, (m_back_color & 0xff) / 255.0f, ((m_back_color >> 24) & 0xff) / 255.0f);
+                    m_gl10.glClear(GL10.GL_COLOR_BUFFER_BIT);
+                }
+            }
+        });
     }
 
     public void PDFUpdatePage(int pageno) {
