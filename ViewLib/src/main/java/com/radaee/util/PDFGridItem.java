@@ -27,6 +27,7 @@ public class PDFGridItem extends LinearLayout {
     static Bitmap m_docx_file_icon = null;
     static Bitmap m_ofd_file_icon = null;
     static Bitmap m_pdf_file_icon = null;
+    static Bitmap m_epub_file_icon = null;
     static Bitmap m_def_dir_icon = null;
     static Bitmap m_def_up_icon = null;
     static Bitmap m_def_refresh_icon = null;
@@ -40,6 +41,8 @@ public class PDFGridItem extends LinearLayout {
             m_pdf_file_icon = BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_pdf_file);
         if (m_ofd_file_icon == null)
             m_ofd_file_icon = BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_ofd_file);
+        if (m_epub_file_icon == null)
+            m_epub_file_icon = BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_epub_file);
         if (m_def_dir_icon == null)
             m_def_dir_icon = BitmapFactory.decodeResource(context.getResources(), R.drawable.ic_folder);
         if (m_def_up_icon == null)
@@ -71,6 +74,17 @@ public class PDFGridItem extends LinearLayout {
         return ret;
     }
 
+    /**
+     * open as EPUB, laid out on A4 pages.
+     * @return 0 when opened, -3 otherwise (the engine does not report why EPUB opening failed).
+     */
+    public int open_epub(com.radaee.epub.Document doc, String password) {
+        lock_file();
+        boolean ret = doc.Open(m_path, password, 210 * 72 / 25.4f, 297 * 72 / 25.4f);
+        unlock_file();
+        return ret ? 0 : -3;
+    }
+
     public boolean is_dir() {
         return (m_bmp == m_def_dir_icon || m_bmp == m_def_up_icon || m_bmp == m_def_refresh_icon);
     }
@@ -96,7 +110,7 @@ public class PDFGridItem extends LinearLayout {
         m_cancel = true;
         if (m_page != null)
             m_page.RenderCancel();
-        if (m_bmp != m_pdf_file_icon && m_bmp != m_docx_file_icon && m_bmp != m_ofd_file_icon &&
+        if (m_bmp != m_pdf_file_icon && m_bmp != m_docx_file_icon && m_bmp != m_ofd_file_icon && m_bmp != m_epub_file_icon &&
                 m_bmp != m_def_dir_icon && m_bmp != m_def_up_icon && m_bmp != m_def_refresh_icon && m_bmp != null) {
             m_bmp.recycle();
             m_bmp = null;
@@ -139,6 +153,8 @@ public class PDFGridItem extends LinearLayout {
             m_bmp = m_pdf_file_icon;
         else if (name.endsWith(".ofd") || name.endsWith(".OFD"))
             m_bmp = m_ofd_file_icon;
+        else if (name.endsWith(".epub") || name.endsWith(".EPUB"))
+            m_bmp = m_epub_file_icon;
         m_image.setImageBitmap(m_bmp);
         m_image.setPadding(2, 2, 2, 2);
         m_name.setWidth(m_image.getWidth());

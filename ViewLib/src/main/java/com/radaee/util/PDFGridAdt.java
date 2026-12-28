@@ -115,7 +115,8 @@ public class PDFGridAdt extends BaseAdapter {
                     if (ext_pos >= 0)//len > 4 is not fit ".docx", it must len > 5
                     {
                         String ext = name.substring(name.lastIndexOf("."));
-                        if (ext.compareToIgnoreCase(".pdf") == 0 || ext.compareToIgnoreCase(".docx") == 0 || ext.compareToIgnoreCase(".ofd") == 0) {
+                        if (ext.compareToIgnoreCase(".pdf") == 0 || ext.compareToIgnoreCase(".docx") == 0 ||
+                                ext.compareToIgnoreCase(".ofd") == 0 || ext.compareToIgnoreCase(".epub") == 0) {
                             SnatchItem item = new SnatchItem();
                             item.m_name = files[cur].getName();
                             item.m_path = files[cur].getPath();

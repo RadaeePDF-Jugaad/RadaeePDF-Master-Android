@@ -442,6 +442,9 @@ public class Global {
         fontfileListAdd("/system/fonts/NotoSansJP-Regular.otf");
         fontfileListAdd("/system/fonts/NotoSansKR-Regular.otf");
         fontfileListAdd("/system/fonts/NotoSansCJK-Regular.ttc");
+        // Arabic fonts, used by EPUB documents.
+        fontfileListAdd("/system/fonts/NotoSansArabic-Regular.ttf");
+        fontfileListAdd("/system/fonts/DroidNaskh-Regular.ttf");
 
         //fontfileListAdd("/system/fonts/NotoSansHebrew-Regular.ttf");
         load_truetype_font(res, R.raw.argbsn00lp, new File(files, "argbsn00lp.ttf"));
@@ -662,6 +665,14 @@ public class Global {
                 !setDefaultFont("Korea1", "Noto Sans KR Regular", false) &&
                 !setDefaultFont("Korea1", "DroidSansFallback", false) && face_name != null)
             setDefaultFont("Korea1", face_name, false);
+
+        // set default font for Arabic (EPUB only).
+        if (!setDefaultFont("Arabic1", "Noto Sans Arabic", true) &&
+                !setDefaultFont("Arabic1", "Droid Arabic Naskh", true) && face_name != null)
+            setDefaultFont("Arabic1", face_name, true);
+        if (!setDefaultFont("Arabic1", "Noto Sans Arabic", false) &&
+                !setDefaultFont("Arabic1", "Droid Arabic Naskh", false) && face_name != null)
+            setDefaultFont("Arabic1", face_name, false);
 
         // set text font for edit-box and combo-box editing.
         // first we try using DroidSansFallback, which has large code range include CJK,
